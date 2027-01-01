@@ -1,0 +1,21 @@
+name: Check on Windows
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: A screen and window control
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+          Get-Process -Id $PID | Select-Object SessionId | Out-String
+          (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full').Release
+          [Environment]::UserInteractive
+          [System.Windows.Forms.Screen]::PrimaryScreen.Bounds | Out-String
+          [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition) | % { $_.Current.Name + ' | ' + $_.Current.ClassName }
