@@ -240,9 +240,9 @@ namespace AutoPilot.Helper
         }
 
         static new Label Text(string text, Color? color = null) =>
-            new() { Text = text, AutoSize = true, MaximumSize = new Size(400, 0), ForeColor = color ?? SystemColors.ControlText };
+            new() { UseMnemonic = false, Text = text, AutoSize = true, MaximumSize = new Size(400, 0), ForeColor = color ?? SystemColors.ControlText };
 
-        static Label Title(string text) => new() { Text = text, AutoSize = true, Font = new Font("Segoe UI Semibold", 15f) };
+        static Label Title(string text) => new() { UseMnemonic = false, Text = text, AutoSize = true, Font = new Font("Segoe UI Semibold", 15f) };
 
         static FlowLayoutPanel Stack(params Control[] parts)
         {
@@ -268,7 +268,7 @@ namespace AutoPilot.Helper
     /// <summary>Always visible while AutoPilot works, with the stop button.</summary>
     public sealed class WorkingBar : Form
     {
-        readonly Label words = new() { AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(10, 9, 10, 6), ForeColor = Color.White };
+        readonly Label words = new() { UseMnemonic = false, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(10, 9, 10, 6), ForeColor = Color.White };
 
         public WorkingBar(Action stop)
         {
