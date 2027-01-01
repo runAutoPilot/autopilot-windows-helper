@@ -151,10 +151,11 @@ namespace AutoPilot.Helper
 
         public static void Type(string text)
         {
-            foreach (char letter in text)
+            // A line break would act as Enter, which can press the main button of a window.
+            foreach (char letter in text.Replace("\r\n", " "))
             {
-                if (letter == '\n') Press(0x0D);
-                else if (letter != '\r') Send(KeyInput(0, letter, 4), KeyInput(0, letter, 6));
+                char plain = char.IsControl(letter) ? ' ' : letter;
+                Send(KeyInput(0, plain, 4), KeyInput(0, plain, 6));
             }
         }
 
