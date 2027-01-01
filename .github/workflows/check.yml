@@ -2,20 +2,27 @@ name: Check on Windows
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   check:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: A screen and window control
-        shell: powershell
-        run: |
-          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
-          Get-Process -Id $PID | Select-Object SessionId | Out-String
-          (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full').Release
-          [Environment]::UserInteractive
-          [System.Windows.Forms.Screen]::PrimaryScreen.Bounds | Out-String
-          [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition) | % { $_.Current.Name + ' | ' + $_.Current.ClassName }
+      - name: Build
+        shell: bash
+        run: for p in src/AutoPilotHelper checks/Sample/Sample checks/Check/Check; do dotnet build $p.csproj -c Release -o out || exit 1; done
+      - name: Use a program through the helper
+        shell: bash
+        run: ./out/Check.exe "$(cygpath -w "$PWD/out")"
+      - name: Keep the pictures and the program
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: helper
+          path: |
+            out/pictures
+            out/AutoPilotHelper.exe
+            out/AutoPilotHelper.exe.config
