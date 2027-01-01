@@ -26,3 +26,21 @@ jobs:
             out/pictures
             out/AutoPilotHelper.exe
             out/AutoPilotHelper.exe.config
+  # Started by hand. It offers exactly the file that was just checked.
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: helper
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum AutoPilotHelper.exe | tee AutoPilotHelper.exe.sha256
+          gh release create "v1.0.${{ github.run_number }}" AutoPilotHelper.exe AutoPilotHelper.exe.sha256 --target "$GITHUB_SHA" --title "AutoPilot Helper 1.0.${{ github.run_number }}" --notes "Checked on Windows before this release. Not signed yet, so Windows shows a warning about an unknown publisher."
