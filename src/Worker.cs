@@ -17,6 +17,9 @@ namespace AutoPilot.Helper
         /// <summary>The name of the program in use, or null when the work is over.</summary>
         public event Action<string?>? Working;
 
+        /// <summary>A technical note about something that did not work. It holds no text from the program.</summary>
+        public event Action<string>? Failed;
+
         public Worker(Func<IReadOnlyList<ChosenProgram>> chosen) => this.chosen = chosen;
 
         /// <summary>The person's stop button. Nothing more happens until a new task begins.</summary>
@@ -36,11 +39,16 @@ namespace AutoPilot.Helper
             try
             {
                 if (work.Wait(TimeSpan.FromSeconds(35))) answer["value"] = work.Result;
-                else answer["error"] = "TOO_SLOW";
+                else
+                {
+                    answer["error"] = "TOO_SLOW";
+                    Failed?.Invoke($"{order["do"]}: too slow");
+                }
             }
             catch (AggregateException cause)
             {
                 answer["error"] = (cause.InnerException as Problem)?.Code ?? "NOT_DONE";
+                Failed?.Invoke($"{order["do"]}: {answer["error"]} {(cause.InnerException is Problem ? "" : cause.InnerException?.ToString())}");
             }
             if (stopped && order["do"] as string != "close") { answer.Remove("value"); answer["error"] = "STOPPED"; }
             lastId = id;

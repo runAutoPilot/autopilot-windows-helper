@@ -35,7 +35,8 @@ static class Sample
             form.Controls.Add(button);
             return button;
         }
-        Press("&Save", 20, () => saved.Text = $"Saved {++saves} times: {amount.Text} {kind.Text} {(paid.Checked ? "paid" : "open")}");
+        // As in many programs, Enter anywhere in the window presses Save.
+        form.AcceptButton = Press("&Save", 20, () => saved.Text = $"Saved {++saves} times: {amount.Text} {kind.Text} {(paid.Checked ? "paid" : "open")}");
         // The rows change places, as after a new customer.
         Press("Refresh", 130, () => { grid.Rows.Clear(); grid.Rows.Add("New Customer", "USD 7.00"); grid.Rows.Add("Harbor Inc", "USD 1,300.00"); grid.Rows.Add("Rose Ltd", "USD 41.00"); });
         Press("Details", 240, () => MessageBox.Show(form, "Opened in January", "Customer details"));

@@ -10,7 +10,7 @@ A small program that lets [AutoPilot](https://workspace.runautopilot.ai) use the
 
 ## Use it
 
-1. In AutoPilot, open AI Studio, Web tasks, My computer, and press *Connect a computer*.
+1. In AutoPilot, open AI Studio, Web tasks. Under *Programs on your computer*, press *Connect a computer*.
 2. Open `AutoPilotHelper.exe` and type the code. Windows 10 and 11 need nothing else installed.
 3. Open the program you want AutoPilot to use and tick it in the list.
 

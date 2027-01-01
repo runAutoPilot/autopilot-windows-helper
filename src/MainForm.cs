@@ -47,13 +47,15 @@ namespace AutoPilot.Helper
             StartPosition = FormStartPosition.CenterScreen;
             tray = new NotifyIcon { Icon = Icon, Text = "AutoPilot Helper", Visible = true, ContextMenuStrip = new ContextMenuStrip() };
             tray.ContextMenuStrip.Items.Add("Open AutoPilot Helper", null, (_, _) => Reveal());
+            tray.ContextMenuStrip.Items.Add("Show problem list", null, (_, _) => ShowNotes());
             tray.ContextMenuStrip.Items.Add("Close AutoPilot Helper", null, (_, _) => { leaving = true; Close(); });
             tray.DoubleClick += (_, _) => Reveal();
+            worker.Failed += settings.Note;
             worker.Working += name => Ui(() => bar.Tell(name));
 
             connect.Controls.Add(Stack(
                 Title("Connect this computer"),
-                Text("In AutoPilot, open AI Studio, Web tasks, My computer. Press \"Connect a computer\" and type the code here."),
+                Text("In AutoPilot, open AI Studio, then Web tasks. Under \"Programs on your computer\", press \"Connect a computer\" and type the code here."),
                 code, connectButton, problem,
                 Text("AutoPilot sees and uses only the programs you choose here, and you can stop it at any time. It never reads passwords.", SystemColors.GrayText)));
             var leave = new Button { Name = "leave", Text = "Disconnect this computer", AutoSize = true, Padding = new Padding(8, 3, 8, 3) };
@@ -96,6 +98,12 @@ namespace AutoPilot.Helper
             ShowPrograms();
         }
 
+        void ShowNotes()
+        {
+            if (System.IO.File.Exists(settings.NotesFile)) System.Diagnostics.Process.Start("notepad.exe", $"\"{settings.NotesFile}\"")?.Dispose();
+            else MessageBox.Show("No problems so far.", "AutoPilot Helper");
+        }
+
         void Turn()
         {
             bool connected = link.Token != null;
@@ -116,7 +124,7 @@ namespace AutoPilot.Helper
                 Serve();
                 Turn();
             }
-            catch (InvalidOperationException cause) { problem.Text = cause.Message; }
+            catch (InvalidOperationException cause) { problem.Text = cause.Message; code.Focus(); code.SelectAll(); }
             finally { connectButton.Enabled = true; }
         }
 

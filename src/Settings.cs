@@ -27,12 +27,28 @@ namespace AutoPilot.Helper
             return found;
         }
 
+        [ScriptIgnore]
+        public string NotesFile => Path.Combine(folder, "problems.txt");
+
+        /// <summary>A short list of technical problems, to send to support. It stays on this computer.</summary>
+        public void Note(string text)
+        {
+            try
+            {
+                if (File.Exists(NotesFile) && new FileInfo(NotesFile).Length > 200_000) File.Delete(NotesFile);
+                File.AppendAllText(NotesFile, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {text}{Environment.NewLine}");
+            }
+            catch (Exception cause) when (cause is IOException or UnauthorizedAccessException) { }
+        }
+
         public void Save()
         {
             Directory.CreateDirectory(folder);
             File.WriteAllText(FilePath(folder), new JavaScriptSerializer().Serialize(this));
         }
 
+        /// <summary>Never written to the file as it is.</summary>
+        [ScriptIgnore]
         public string? Token
         {
             get

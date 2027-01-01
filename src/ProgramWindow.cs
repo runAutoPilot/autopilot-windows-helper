@@ -293,7 +293,14 @@ namespace AutoPilot.Helper
             {
                 var box = Get<TogglePattern>(control, TogglePattern.Pattern) ?? throw new InvalidOperationException("Cannot be ticked");
                 ToggleState wanted = Yes(value) ? ToggleState.On : ToggleState.Off;
-                for (int tries = 0; tries < 3 && box.Current.ToggleState != wanted; tries++) box.Toggle();
+                // Some boxes have three states. Each click is given time to show before another one.
+                for (int tries = 0; tries < 2 && box.Current.ToggleState != wanted; tries++)
+                {
+                    ToggleState before = box.Current.ToggleState;
+                    box.Toggle();
+                    for (int waits = 0; waits < 20 && box.Current.ToggleState == before; waits++) Thread.Sleep(50);
+                    if (box.Current.ToggleState == before) break;
+                }
                 if (box.Current.ToggleState != wanted) throw new InvalidOperationException("It did not change");
             }
             else if (control.Type == "radio")
@@ -327,15 +334,11 @@ namespace AutoPilot.Helper
             finally { list?.Collapse(); }
         }
 
-        /// <summary>Enter often presses the main button of a window, so it is free only in a search field.</summary>
+        /// <summary>Enter presses the main button of many windows, such as Save, whatever field it is typed in. So it is never free.</summary>
         public object Enter(IDictionary<string, object?> order)
         {
-            Control control = Given(order);
-            if (control.Kind != "field" || !Rules.IsSearchField(control.Name)) return Held;
-            Focus(control);
-            Native.Press(0x0D);
-            Settle();
-            return Done;
+            Given(order);
+            return Held;
         }
 
         public object Scroll(bool down)
@@ -423,12 +426,9 @@ namespace AutoPilot.Helper
                     Rectangle part = Native.Bounds(window);
                     if (part.Width < 1 || part.Height < 1) continue;
                     using var shot = new Bitmap(part.Width, part.Height, PixelFormat.Format32bppRgb);
-                    using (Graphics own = Graphics.FromImage(shot))
-                    {
-                        IntPtr target = own.GetHdc();
-                        try { Native.PrintWindow(window, target, 2); }
-                        finally { own.ReleaseHdc(target); }
-                    }
+                    Print(window, shot, 2);
+                    // Some older programs draw themselves only when asked in the older way.
+                    if (Blank(shot)) Print(window, shot, 0);
                     canvas.DrawImage(shot, (part.Left - box.Left) * scale, (part.Top - box.Top) * scale, part.Width * scale, part.Height * scale);
                 }
             }
@@ -438,6 +438,23 @@ namespace AutoPilot.Helper
             using var file = new MemoryStream();
             page.Save(file, jpeg, quality);
             return Convert.ToBase64String(file.ToArray());
+        }
+
+        static void Print(IntPtr window, Bitmap shot, uint how)
+        {
+            using Graphics own = Graphics.FromImage(shot);
+            IntPtr target = own.GetHdc();
+            try { Native.PrintWindow(window, target, how); }
+            finally { own.ReleaseHdc(target); }
+        }
+
+        static bool Blank(Bitmap shot)
+        {
+            int first = shot.GetPixel(shot.Width / 2, shot.Height / 2).ToArgb();
+            for (int x = 1; x < 30; x++)
+                for (int y = 1; y < 30; y++)
+                    if (shot.GetPixel(x * (shot.Width - 1) / 30, y * (shot.Height - 1) / 30).ToArgb() != first) return false;
+            return true;
         }
 
         static bool Yes(string value) => Regex.IsMatch(value, "^(?:yes|true|on|1)$", RegexOptions.IgnoreCase);

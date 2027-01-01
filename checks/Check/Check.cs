@@ -230,6 +230,8 @@ static class Check
         Ask(save, number);
         That(((string)View()["text"]).Contains("Saved 1 times: 12.50 Credit note paid"), "once, even when the order comes twice, with what was filled in");
         That(Held(Value(To("enter", Named(View(), "Amount")))), "Enter in a normal field waits for a person");
+        That(Held(Value(To("enter", Named(View(), "Search customers")))), "and in a search field, because it would press Save");
+        That(((string)View()["text"]).Contains("Saved 1 times"), "so nothing was saved again");
 
         view = View();
         AutomationElement sample = AutomationElement.RootElement.FindFirst(TreeScope.Children, new PropertyCondition(AutomationElement.NameProperty, "Sample Ledger"));
